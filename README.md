@@ -42,3 +42,7 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
       (session-notes.md + makefun-run.json, handed_over — Muse keeps
       session records vendor-side)
 - [ ] Wallet binding / entry signature at submission time (user confirmation)
+
+[![make.fun bounty](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
+[![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/chenqingxu1/best-spot-the-difference-game-20261216/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
+[![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/chenqingxu1/best-spot-the-difference-game-20261216/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
