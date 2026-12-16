@@ -1,48 +1,76 @@
 # Twin Peaks Postcards — Spot the Difference
 
-A complete, original spot-the-difference game for the make.fun bounty
-"Make the best spot the difference game"
-(https://make.fun/bounty/best-spot-the-difference-game-20261216-0400,
-$100 / 50 places, ends 2026-12-17 04:00 UTC = 12:00 Asia/Shanghai).
-
-## Play
-
-Open `game/index.html` in a desktop browser. No server, no network requests,
-fully offline. All art is drawn in code on canvas — no image assets.
-
-- 6 postcard levels: Harbor at Dawn, The Tea Garden, Night Train North,
-  Bakery Morning, Desert Observatory, Snow Village Fair
-- 7 differences per level, click either picture; found differences get
-  ringed on both postcards, with a remaining counter and progress bar
-- Timer, score (faster finds score more), mistake penalty, 3 hints per level
-  (dashed circle), star rating and time bonus on completion
-- WebAudio sound effects with mute toggle
-- Keyboard: H hint, R restart, 1–6 choose level
-- `game/index.html?demo=1` loads a mid-game state (3 found) for screenshots
-
-## Build
-
-Node.js 22.18+ (checked on v24.22.1):
-
-```sh
-mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
-# copies game/ + screenshots/ to out/, writes out/dossier.json
-# via buildDossier from vendor/makefun-game.ts (official kit, unchanged)
-```
-
-## Submission checklist
-
-- [x] `vendor/makefun-game.ts` copied unchanged from the official kit
-      (sha256 dc67187521b24025ff952f8c231485a6eb92d6d71d29edd2a08154ffb4376129,
-      matches kit.json); `main.ts` imports `buildDossier` from it
-- [x] 4 screenshots under `screenshots/` (headless Chromium renders,
-      `?demo=1` mid-game shots showing markers + unfound + remaining counter)
-- [x] Public GitHub repo: https://github.com/chenqingxu1/best-spot-the-difference-game-20261216
-- [x] AI transcripts bundle: `transcripts.tar.gz`
-      (session-notes.md + makefun-run.json, handed_over — Muse keeps
-      session records vendor-side)
-- [ ] Wallet binding / entry signature at submission time (user confirmation)
-
 [![make.fun bounty](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
 [![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/chenqingxu1/best-spot-the-difference-game-20261216/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
 [![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/chenqingxu1/best-spot-the-difference-game-20261216/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
+
+Six illustrated postcards, each printed twice — almost. Every pair hides
+seven small changes: a sun that lost its rays, a cat that moved house, a
+moon that changed phase. Tap either card where something differs and the
+spot is ringed in red; tap empty scenery and it costs you points.
+
+Built for the make.fun bounty
+[Best Spot-the-Difference Game](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400).
+
+## The postcards
+
+1. **Harbor at Dawn** — fishing boats and a striped lighthouse.
+2. **The Tea Garden** — blossom, koi and lanterns at dusk.
+3. **Night Train North** — a sleeper train under the aurora.
+4. **Bakery Morning** — striped awning and one supervisory cat.
+5. **Desert Observatory** — a domed telescope among the cacti.
+6. **Snow Village Fair** — market stalls and a proud snowman.
+
+## How scoring works
+
+- Each find is worth 100 points, plus a streak bonus that grows by 10 for
+  every consecutive correct tap (capped at +50).
+- A wrong tap costs 15 points and breaks the streak. Tapping a spot you
+  already found is free.
+- Stuck? A hint rings one remaining difference for 40 points; three hints
+  per postcard.
+- Finishing a card pays a completion bonus of up to 300 points, trimmed by
+  2 points per second on the clock and 25 per miss.
+- Each card earns 1–3 stars: three stars means beating the par time with at
+  most one miss and no hints.
+
+## Running it
+
+The game is a single self-contained page — no build step, no dependencies:
+
+```sh
+# just open it
+open game/index.html
+
+# or serve the folder
+python3 -m http.server 8000
+# then visit http://localhost:8000/game/
+```
+
+The rules engine lives in `main.ts` (level data, tap judging, scoring,
+hints, stars, session totals) as dependency-free erasable TypeScript.
+Running it under Node validates all six postcards and plays a scripted
+perfect run as a smoke test:
+
+```sh
+node main.ts
+```
+
+Passing an output folder additionally writes the make.fun dossier for
+`game/` and `screenshots/`:
+
+```sh
+node main.ts out
+```
+
+## Layout
+
+- `game/index.html` — the playable page (canvas postcards, HUD, hints).
+- `main.ts` — the rules engine and entry point described above.
+- `screenshots/` — captures of four of the postcards in play.
+- `vendor/makefun-game.ts` — make.fun's dossier builder, copied as provided.
+- `out/` — the generated dossier bundle (`dossier.json` plus its inputs).
+
+## Licence
+
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 chenqingxu1.
