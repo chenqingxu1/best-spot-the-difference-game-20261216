@@ -25,17 +25,20 @@ fully offline. All art is drawn in code on canvas — no image assets.
 Node.js 22.18+ (checked on v24.22.1):
 
 ```sh
-node main.ts   # copies game/ + screenshots/ to out/, writes out/dossier.json
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+# copies game/ + screenshots/ to out/, writes out/dossier.json
+# via buildDossier from vendor/makefun-game.ts (official kit, unchanged)
 ```
 
-## Submission checklist (not yet submitted)
+## Submission checklist
 
-- [ ] Copy `vendor/makefun-game.ts` unchanged from the make.fun kit and have
-      `main.ts` import `buildDossier` from it (current main.ts uses a local
-      fallback so the game builds offline before the kit is fetched)
-- [ ] 3–4 real browser screenshots under `screenshots/` (use `?demo=1` for a
-      mid-game shot showing markers + several unfound + remaining counter)
-- [ ] Public GitHub repo under chenqingxu1, created after the competition
-      opened, MIT license, topics including `makefun`
-- [ ] AI transcripts bundle via the kit CLI
+- [x] `vendor/makefun-game.ts` copied unchanged from the official kit
+      (sha256 dc67187521b24025ff952f8c231485a6eb92d6d71d29edd2a08154ffb4376129,
+      matches kit.json); `main.ts` imports `buildDossier` from it
+- [x] 4 screenshots under `screenshots/` (headless Chromium renders,
+      `?demo=1` mid-game shots showing markers + unfound + remaining counter)
+- [x] Public GitHub repo: https://github.com/chenqingxu1/best-spot-the-difference-game-20261216
+- [x] AI transcripts bundle: `transcripts.tar.gz`
+      (session-notes.md + makefun-run.json, handed_over — Muse keeps
+      session records vendor-side)
 - [ ] Wallet binding / entry signature at submission time (user confirmation)
