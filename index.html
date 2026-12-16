@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twin Peaks Postcards — Spot the Difference</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;background:linear-gradient(160deg,#1b2a4a,#0e1626 60%,#241a33);color:#f5eedd;min-height:100vh}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 28px 6px;flex-wrap:wrap;gap:10px}
+h1{margin:0;font-size:34px;letter-spacing:.5px}h1 span{color:#f2b544}.sub{opacity:.8;font-style:italic;margin-top:2px}
+.hud{display:flex;gap:10px;flex-wrap:wrap}.pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:8px 16px;font-size:15px}
+.pill b{color:#f2b544;font-size:18px}
+.bar{display:flex;gap:8px;align-items:center;padding:10px 28px;flex-wrap:wrap}
+button{font-family:inherit;font-size:15px;background:#f2b544;color:#23180a;border:0;border-radius:999px;padding:9px 18px;cursor:pointer;font-weight:bold}
+button.ghost{background:transparent;color:#f5eedd;border:1px solid rgba(255,255,255,.35)}
+button:hover{filter:brightness(1.1)}button:disabled{opacity:.4;cursor:default}
+.lv button{background:rgba(255,255,255,.1);color:#f5eedd;border:1px solid rgba(255,255,255,.25);font-weight:normal}
+.lv button.on{background:#f2b544;color:#23180a;font-weight:bold}
+main{display:flex;gap:18px;justify-content:center;padding:8px 20px 10px;flex-wrap:wrap}
+figure{margin:0;background:#f8f2e2;padding:12px 12px 8px;border-radius:10px;box-shadow:0 18px 40px rgba(0,0,0,.5);transform:rotate(-.4deg)}
+figure:last-child{transform:rotate(.4deg)}
+canvas{display:block;width:min(44vw,620px);height:auto;border-radius:6px;cursor:crosshair}
+figcaption{color:#4a3b22;text-align:center;padding:7px 0 3px;font-style:italic}
+#msg{text-align:center;min-height:28px;font-size:18px;color:#ffd98a;padding:4px}
+.progress{height:10px;background:rgba(255,255,255,.12);border-radius:99px;margin:2px 28px 14px;overflow:hidden}
+#fill{height:100%;width:0;background:linear-gradient(90deg,#e4572e,#f2b544,#7fb069);transition:width .4s}
+.overlay{position:fixed;inset:0;background:rgba(8,10,20,.72);display:none;align-items:center;justify-content:center;z-index:9}
+.card{background:#f8f2e2;color:#33270f;border-radius:16px;padding:34px 44px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.6);max-width:440px}
+.card h2{margin:0 0 8px;font-size:32px}.stars{font-size:40px;color:#f2b544;letter-spacing:6px}
+footer{text-align:center;opacity:.65;padding:0 20px 20px;font-size:13px}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media(max-width:900px){canvas{width:92vw}}
+</style></head><body>
+<header><div><h1>Twin Peaks <span>Postcards</span></h1><div class="sub">Two postcards, almost twins. Spot every difference.</div></div>
+<div class="hud"><div class="pill">Level <b id="hLv">1</b></div><div class="pill">Found <b id="hFound">0</b></div><div class="pill">Remaining <b id="hLeft">0</b></div><div class="pill">Time <b id="hTime">0:00</b></div><div class="pill">Score <b id="hScore">0</b></div><div class="pill">Mistakes <b id="hMiss">0</b></div></div></header>
+<div class="bar lv" id="levels"></div>
+<div class="bar"><button id="hint">💡 Hint (H)</button><button id="restart" class="ghost">↻ Restart level</button><button id="sound" class="ghost">🔊 Sound on</button><span id="hintLeft" style="opacity:.85"></span></div>
+<div class="progress"><div id="fill"></div></div>
+<main><figure><canvas id="cvA" width="800" height="560"></canvas><figcaption id="capA"></figcaption></figure>
+<figure><canvas id="cvB" width="800" height="560"></canvas><figcaption id="capB"></figcaption></figure></main>
+<div id="msg">Click a difference on either postcard.</div>
+<footer>Keyboard: H hint · R restart · 1–6 choose level · Works fully offline, no network requests.</footer>
+<div class="overlay" id="overlay"><div class="card"><h2 id="winTitle">Postcard complete!</h2><div class="stars" id="stars">★★★</div><p id="winText"></p><button id="next">Next postcard →</button></div></div>
+<script>
+"use strict";
+const W=800,H=560;
+const LEVELS=[
+{name:"Harbor at Dawn",place:"Porto Lume",diffs:[
+ {x:660,y:92,r:46,label:"the sun lost its rays"},
+ {x:150,y:210,r:40,label:"a cloud vanished"},
+ {x:395,y:300,r:44,label:"the lighthouse stripes changed"},
+ {x:250,y:452,r:52,label:"the red boat turned teal"},
+ {x:560,y:470,r:44,label:"a buoy went missing"},
+ {x:95,y:392,r:38,label:"the gull flew away"},
+ {x:700,y:330,r:42,label:"the flag changed colour"}]},
+{name:"The Tea Garden",place:"Willow Court",diffs:[
+ {x:120,y:120,r:44,label:"a blossom branch disappeared"},
+ {x:640,y:150,r:48,label:"the lantern went out"},
+ {x:400,y:250,r:46,label:"the pagoda roof changed"},
+ {x:210,y:440,r:50,label:"a koi changed colour"},
+ {x:580,y:450,r:44,label:"the teapot vanished"},
+ {x:720,y:360,r:40,label:"a butterfly arrived"},
+ {x:330,y:130,r:38,label:"the moon moved"}]},
+{name:"Night Train North",place:"Aurora Line",diffs:[
+ {x:650,y:90,r:52,label:"the aurora changed colour"},
+ {x:140,y:110,r:40,label:"a star went out"},
+ {x:300,y:360,r:50,label:"a carriage window went dark"},
+ {x:560,y:340,r:44,label:"the locomotive stripe changed"},
+ {x:120,y:470,r:46,label:"a pine tree vanished"},
+ {x:720,y:470,r:42,label:"the signal light changed"},
+ {x:440,y:170,r:40,label:"the moon shrank"}]},
+{name:"Bakery Morning",place:"Rue Soleil",diffs:[
+ {x:180,y:180,r:48,label:"the awning stripes changed"},
+ {x:620,y:170,r:44,label:"a window box lost its flowers"},
+ {x:400,y:330,r:50,label:"the croissant sign flipped"},
+ {x:240,y:470,r:46,label:"the cat moved"},
+ {x:580,y:460,r:44,label:"a loaf went missing"},
+ {x:720,y:300,r:40,label:"the bicycle bell vanished"},
+ {x:90,y:340,r:38,label:"the chalkboard price changed"}]},
+{name:"Desert Observatory",place:"Sable Dunes",diffs:[
+ {x:400,y:210,r:56,label:"the dome opened"},
+ {x:130,y:100,r:42,label:"a planet appeared"},
+ {x:660,y:130,r:44,label:"the comet tail vanished"},
+ {x:220,y:460,r:50,label:"a cactus lost an arm"},
+ {x:600,y:470,r:46,label:"the tent changed colour"},
+ {x:720,y:350,r:40,label:"a lantern went out"},
+ {x:90,y:330,r:38,label:"footprints appeared"}]},
+{name:"Snow Village Fair",place:"Alpen Glow",diffs:[
+ {x:400,y:150,r:50,label:"the big star changed colour"},
+ {x:150,y:300,r:46,label:"a stall roof changed"},
+ {x:650,y:300,r:46,label:"the ferris wheel cabin vanished"},
+ {x:250,y:470,r:48,label:"the snowman lost his hat"},
+ {x:570,y:460,r:44,label:"a sled appeared"},
+ {x:90,y:140,r:40,label:"a chimney stopped smoking"},
+ {x:720,y:140,r:40,label:"the moon changed phase"}]}];
+let level=0,found=new Set(),miss=0,score=0,hints=3,secs=0,timer=null,soundOn=true,hintMark=null;
+const $=id=>document.getElementById(id);
+const ctxA=$("cvA").getContext("2d"),ctxB=$("cvB").getContext("2d");
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect(x,y,w,h,r)}
+function circ(c,x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function tri(c,x1,y1,x2,y2,x3,y3,col){c.fillStyle=col;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.lineTo(x3,y3);c.closePath();c.fill()}
+function rect(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function sky(c,top,bottom){const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,top);g.addColorStop(1,bottom);c.fillStyle=g;c.fillRect(0,0,W,H)}
+function cloud(c,x,y,s,col){c.fillStyle=col;[[0,0,42],[38,6,32],[-38,8,30],[8,-16,30]].forEach(p=>{c.beginPath();c.arc(x+p[0]*s,y+p[1]*s,p[2]*s,0,7);c.fill()})}
+function tree(c,x,y,s,col){rect(c,x-5*s,y,10*s,46*s,"#5b3a24");circ(c,x,y-26*s,38*s,col);circ(c,x-30*s,y-4*s,26*s,col);circ(c,x+30*s,y-4*s,26*s,col)}
+function house(c,x,y,w,h,wall,roof){rect(c,x,y,w,h,wall);tri(c,x-12,y,x+w/2,y-h*.55,x+w+12,y,roof);rect(c,x+w*.18,y+h*.3,w*.2,h*.28,"#ffe9a8");rect(c,x+w*.62,y+h*.3,w*.2,h*.28,"#ffe9a8");rect(c,x+w*.4,y+h*.55,w*.2,h*.45,"#6b4226")}
+const SCENES=[
+function(c,v){sky(c,"#f7c873","#fdeeda");circ(c,660,92,44,"#ffdf6b");
+ if(!v){c.strokeStyle="#f2a541";c.lineWidth=6;for(let i=0;i<8;i++){const a=i*Math.PI/4;c.beginPath();c.moveTo(660+Math.cos(a)*54,92+Math.sin(a)*54);c.lineTo(660+Math.cos(a)*72,92+Math.sin(a)*72);c.stroke()}}
+ cloud(c,180,90,1,"#ffffff");if(!v)cloud(c,150,210,.8,"#fff6e8");cloud(c,470,120,.7,"#ffffff");
+ rect(c,0,380,W,180,"#2e7fa8");c.strokeStyle="rgba(255,255,255,.55)";c.lineWidth=3;
+ for(let i=0;i<9;i++){c.beginPath();c.moveTo(30+i*88,420+(i%3)*34);c.lineTo(84+i*88,420+(i%3)*34);c.stroke()}
+ tri(c,330,380,395,180,460,380,"#8a7a68");rect(c,372,180,46,200,v?"#3f7fbf":"#e4572e");rect(c,372,235,46,34,"#ffffff");rect(c,372,300,46,34,"#ffffff");rect(c,362,150,66,34,"#333");circ(c,395,167,11,"#ffe9a8");
+ house(c,40,300,110,84,"#fdf3d8","#b5493a");house(c,600,292,120,92,"#fde8c8","#7a4a8c");
+ tri(c,700,300,700,356,742,328,v?"#2e9e6b":"#e4572e");rect(c,696,296,6,70,"#5b3a24");
+ const boat=v?"#1f8a8a":"#d64541";tri(c,190,470,310,470,282,505,boat);rect(c,196,452,108,20,boat);tri(c,250,452,250,392,296,452,"#ffffff");tri(c,244,452,244,404,214,452,"#ffe9a8");
+ if(!v){circ(c,560,470,17,"#e4572e");rect(c,552,438,16,18,"#ffffff")}
+ if(!v){c.strokeStyle="#33475b";c.lineWidth=4;c.beginPath();c.arc(80,392,15,3.4,5.8);c.stroke();c.beginPath();c.arc(112,392,15,3.4,5.8);c.stroke()}
+ circ(c,470,492,13,"#f2b544");circ(c,120,520,11,"#ffffff");},
+function(c,v){sky(c,"#bfe3d0","#fdf6e3");circ(c,v?300:330,130,v?30:38,"#fff3c4");
+ if(!v){c.strokeStyle="#7a4a3a";c.lineWidth=9;c.beginPath();c.moveTo(20,60);c.quadraticCurveTo(120,110,210,84);c.stroke();[60,105,150,195].forEach((x,i)=>circ(c,x,78+i*7,17,"#f6a8c1"))}
+ tree(c,90,330,1.2,"#5f9e6e");tree(c,720,320,1.1,"#4c8a5a");
+ rect(c,0,410,W,150,"#9fd3c7");c.strokeStyle="rgba(255,255,255,.6)";for(let i=0;i<7;i++){c.beginPath();c.moveTo(40+i*110,452+(i%2)*40);c.lineTo(110+i*110,452+(i%2)*40);c.stroke()}
+ rect(c,350,250,100,150,"#8c5a3b");tri(c,318,252,400,168,482,252,v?"#315c8c":"#b5493a");tri(c,340,196,400,140,460,196,"#333f50");rect(c,382,310,36,90,"#4a2f1d");
+ rect(c,632,196,8,120,"#5b3a24");rr(c,606,118,60,66,14);c.fillStyle=v?"#8a8f98":"#ffb347";c.fill();
+ c.fillStyle=v?"#f28c28":"#e4572e";c.beginPath();c.ellipse(210,462,42,17,.3,0,7);c.fill();tri(c,248,452,278,436,276,472,v?"#f28c28":"#e4572e");
+ c.fillStyle="#7fb069";c.beginPath();c.ellipse(430,500,40,15,0,0,7);c.fill();
+ if(!v){circ(c,580,452,24,"#5b7fa6");tri(c,600,440,632,424,606,462,"#5b7fa6");rect(c,566,420,28,10,"#33475b")}
+ if(v){circ(c,708,352,13,"#b07cc6");circ(c,734,352,13,"#f6a8c1");circ(c,721,360,6,"#333")}
+ rect(c,0,540,W,20,"#6fa287");},
+function(c,v){sky(c,"#0d1b3e","#274b73");
+ c.strokeStyle=v?"#7ce0a3":"#b07cc6";c.lineWidth=26;c.globalAlpha=.5;c.beginPath();c.moveTo(430,120);c.quadraticCurveTo(620,30,790,110);c.stroke();c.globalAlpha=1;
+ for(let i=0;i<46;i++){const x=(i*167)%W,y=(i*89)%240+16;if(v&&i===3)continue;circ(c,x,y,i%5?2:3.4,"#ffffff")}
+ circ(c,440,170,v?24:34,"#f5eedd");circ(c,v?452:456,160,v?20:28,"#16294f");
+ rect(c,0,430,W,130,"#e8eef7");tri(c,0,430,180,300,360,430,"#cfdceE");tri(c,470,430,650,290,800,430,"#dbe6f2");
+ rect(c,90,430,620,12,"#5b4a3a");for(let i=0;i<12;i++)rect(c,100+i*54,442,30,8,"#8a7358");
+ rect(c,470,318,220,96,"#274b73");rect(c,640,286,60,40,"#1c3555");circ(c,520,432,24,"#222");circ(c,640,432,24,"#222");
+ rect(c,470,352,220,16,v?"#f2b544":"#e4572e");
+ for(let i=0;i<3;i++){rect(c,120+i*112,326,96,88,"#315c8c");circ(c,145+i*112,432,20,"#222");circ(c,195+i*112,432,20,"#222");
+  for(let j=0;j<3;j++)rect(c,132+i*112+j*30,344,20,26,(v&&i===1&&j===1)?"#22344d":"#ffe9a8")}
+ if(!v){tri(c,92,470,132,380,172,470,"#2e5e4e");tri(c,102,420,132,352,162,420,"#35705c");rect(c,126,468,12,26,"#5b3a24")}
+ tri(c,700,470,730,410,760,470,"#2e5e4e");rect(c,724,468,12,24,"#5b3a24");
+ rect(c,714,420,8,52,"#333");circ(c,718,408,11,v?"#39d353":"#e4572e");},
+function(c,v){sky(c,"#ffe3b3","#fff6e8");circ(c,110,84,38,"#ffdf6b");cloud(c,620,80,.8,"#ffffff");
+ house(c,90,210,240,240,"#fdf3d8","#b5493a");house(c,470,200,260,250,"#fde8c8","#315c8c");
+ for(let i=0;i<6;i++)rect(c,110+i*38,286,38,44,i%2?(v?"#315c8c":"#ffffff"):(v?"#ffffff":"#e4572e"));
+ rect(c,130,350,160,86,"#bfe3ea");rect(c,520,340,170,92,"#bfe3ea");
+ if(!v){[545,590,635,675].forEach(x=>{circ(c,x,356,15,"#e4577a");circ(c,x+12,348,12,"#f6a8c1")})}
+ circ(c,400,330,52,"#f2b544");c.strokeStyle="#b5711e";c.lineWidth=7;c.beginPath();c.arc(400,330,34,v?2.6:.4,v?5.6:3.4);c.stroke();
+ rect(c,0,450,W,110,"#cbb79a");for(let i=0;i<8;i++)rect(c,i*104,502,64,8,"#a98f6d");
+ const catX=v?300:240;c.fillStyle="#4a4a55";c.beginPath();c.ellipse(catX,478,34,20,0,0,7);c.fill();circ(c,catX+34,462,16,"#4a4a55");tri(c,catX+24,452,catX+30,434,catX+38,450,"#4a4a55");
+ if(!v){[545,590,635].forEach(x=>{c.fillStyle="#d99a4e";c.beginPath();c.ellipse(x,462,24,15,0,0,7);c.fill()})}
+ c.strokeStyle="#333";c.lineWidth=5;c.beginPath();c.arc(688,486,30,0,7);c.stroke();c.beginPath();c.arc(762,486,30,0,7);c.stroke();c.beginPath();c.moveTo(688,486);c.lineTo(724,438);c.lineTo(762,486);c.lineTo(716,486);c.closePath();c.stroke();
+ if(!v)circ(c,720,300,10,"#f2b544");
+ rect(c,58,306,64,80,"#33523f");c.fillStyle="#ffffff";c.font="bold 26px Georgia";c.fillText(v?"9":"6",82,356);},
+function(c,v){sky(c,"#1a1440","#4a2a5e");
+ for(let i=0;i<50;i++)circ(c,(i*149)%W,(i*71)%260+12,i%6?2:3.2,"#ffffff");
+ if(v){circ(c,130,100,30,"#e8b4d8");c.strokeStyle="#f2d38a";c.lineWidth=7;c.beginPath();c.ellipse(130,100,54,15,-.35,0,7);c.stroke()}
+ if(!v){c.strokeStyle="#ffd98a";c.lineWidth=5;c.beginPath();c.moveTo(610,160);c.lineTo(700,96);c.stroke();c.lineWidth=3;c.beginPath();c.moveTo(622,172);c.lineTo(706,116);c.stroke()}
+ circ(c,660,130,15,"#ffe9a8");
+ rect(c,0,420,W,140,"#d9a05b");c.fillStyle="#c98d45";c.beginPath();c.ellipse(180,470,330,66,0,0,7);c.fill();c.beginPath();c.ellipse(660,500,320,60,0,0,7);c.fill();
+ rect(c,300,300,200,130,"#e8e2d4");c.fillStyle="#cfd6de";c.beginPath();c.arc(400,300,104,Math.PI,0);c.fill();
+ if(v){rect(c,392,196,17,104,"#1a1440");c.save();c.translate(400,250);c.rotate(-.7);rect(c,-14,-150,28,150,"#8a93a3");circ(c,0,-150,20,"#5b7fa6");c.restore()}
+ rect(c,372,356,56,74,"#5b4a3a");circ(c,330,338,13,"#ffe9a8");circ(c,470,338,13,"#ffe9a8");
+ c.strokeStyle="#3f7f4f";c.lineWidth=26;c.lineCap="round";c.beginPath();c.moveTo(220,500);c.lineTo(220,410);c.stroke();
+ c.lineWidth=18;c.beginPath();c.moveTo(220,452);c.lineTo(178,452);c.lineTo(178,420);c.stroke();
+ if(!v){c.beginPath();c.moveTo(220,436);c.lineTo(262,436);c.lineTo(262,404);c.stroke()}
+ tri(c,540,500,600,420,660,500,v?"#315c8c":"#e4572e");tri(c,578,500,600,452,622,500,"#33270f");
+ circ(c,720,350,12,v?"#6b7280":"#ffb347");rect(c,716,362,8,44,"#5b3a24");
+ if(v){c.fillStyle="#b57f3d";[70,100,86,116].forEach((x,i)=>{c.beginPath();c.ellipse(x,318+i*22,13,7,.5,0,7);c.fill()})}},
+function(c,v){sky(c,"#22355e","#7a9cc4");circ(c,720,140,v?26:34,"#f5eedd");if(v)circ(c,734,132,22,"#2b4066");
+ for(let i=0;i<70;i++)circ(c,(i*113)%W,(i*67)%H,i%4?2:3,"rgba(255,255,255,.9)");
+ rect(c,0,440,W,120,"#f4f7fb");
+ tri(c,352,440,400,120,448,440,"#2e5e4e");tri(c,330,360,400,190,470,360,"#35705c");tri(c,308,280,400,120,492,280,"#2e5e4e");
+ [360,400,440,380,420].forEach((x,i)=>circ(c,x,300+i*28,10,["#e4572e","#f2b544","#7cc6e0"][i%3]));
+ circ(c,400,150,17,v?"#7cc6e0":"#f2b544");
+ house(c,60,320,130,120,"#fdf3d8",v?"#315c8c":"#b5493a");house(c,600,330,130,110,"#fde8c8","#7a4a8c");
+ c.strokeStyle="#e8eef7";c.lineWidth=6;c.beginPath();c.arc(650,300,74,0,7);c.stroke();
+ for(let i=0;i<6;i++){const a=i*Math.PI/3,x=650+Math.cos(a)*74,y=300+Math.sin(a)*74;if(v&&i===1)continue;rr(c,x-15,y-12,30,24,6);c.fillStyle=["#e4572e","#f2b544","#7fb069"][i%3];c.fill()}
+ circ(c,250,492,34,"#ffffff");circ(c,250,446,24,"#ffffff");circ(c,242,442,3,"#222");circ(c,258,442,3,"#222");tri(c,250,448,272,454,250,458,"#f28c28");
+ if(!v){rect(c,228,414,44,10,"#222");rect(c,236,382,28,34,"#222")}
+ if(v){rect(c,530,486,84,12,"#b5493a");c.strokeStyle="#8a93a3";c.lineWidth=5;c.beginPath();c.moveTo(530,506);c.lineTo(622,506);c.stroke()}
+ if(!v){c.fillStyle="rgba(255,255,255,.75)";[0,1,2].forEach(i=>circ(c,96+i*10,140-i*26,13+i*4,"rgba(255,255,255,.75)"))}
+ rect(c,86,190,20,44,"#8a5a4a");}];
+function draw(c,variant){
+ const lv=LEVELS[level];SCENES[level](c,variant);
+ lv.diffs.forEach((d,i)=>{if(found.has(i)){c.strokeStyle="#e4572e";c.lineWidth=6;c.beginPath();c.arc(d.x,d.y,d.r*.72,0,7);c.stroke();
+  c.strokeStyle="rgba(255,255,255,.9)";c.lineWidth=2;c.beginPath();c.arc(d.x,d.y,d.r*.72+5,0,7);c.stroke()}});
+ if(hintMark!==null&&!found.has(hintMark)){const d=lv.diffs[hintMark];c.strokeStyle="#ffd23f";c.lineWidth=5;c.setLineDash([10,8]);c.beginPath();c.arc(d.x,d.y,d.r*.85,0,7);c.stroke();c.setLineDash([])}
+}
+function render(){draw(ctxA,false);draw(ctxB,true);
+ const lv=LEVELS[level];
+ $("capA").textContent=lv.place+" — original";$("capB").textContent=lv.place+" — the twin";
+ $("hLv").textContent=(level+1)+" / "+LEVELS.length;$("hFound").textContent=found.size;
+ $("hLeft").textContent=lv.diffs.length-found.size;$("hScore").textContent=score;$("hMiss").textContent=miss;
+ $("hintLeft").textContent=hints+" hints left";$("fill").style.width=(found.size/lv.diffs.length*100)+"%";
+ document.querySelectorAll("#levels button").forEach((b,i)=>b.classList.toggle("on",i===level));}
+function beep(f,d=.14,type="sine",g=.12){if(!soundOn)return;try{const ac=beep.ac||(beep.ac=new(window.AudioContext||window.webkitAudioContext)());
+ const o=ac.createOscillator(),gn=ac.createGain();o.type=type;o.frequency.value=f;gn.gain.setValueAtTime(g,ac.currentTime);
+ gn.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(gn).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function startLevel(n){level=n;found=new Set();miss=0;hints=3;secs=0;hintMark=null;$("overlay").style.display="none";
+ clearInterval(timer);timer=setInterval(()=>{secs++;$("hTime").textContent=fmt(secs)},1000);$("hTime").textContent="0:00";
+ $("msg").textContent=LEVELS[n].name+": find "+LEVELS[n].diffs.length+" differences.";render()}
+function clickAt(cv,e){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+ const lv=LEVELS[level];let hit=-1,best=1e9;
+ lv.diffs.forEach((d,i)=>{const dist=Math.hypot(x-d.x,y-d.y);if(dist<d.r&&dist<best){best=dist;hit=i}});
+ if(hit>=0&&!found.has(hit)){found.add(hit);hintMark=null;const pts=Math.max(40,140-secs);score+=pts;
+  $("msg").textContent="✓ Found: "+lv.diffs[hit].label+"  (+"+pts+")  "+(lv.diffs.length-found.size)+" remaining.";
+  beep(660);setTimeout(()=>beep(880),110);
+  if(found.size===lv.diffs.length){clearInterval(timer);const bonus=Math.max(0,300-secs*2-miss*25);score+=bonus;
+   const stars=miss===0&&hints===3?3:(miss<=3?2:1);
+   $("stars").textContent="★".repeat(stars)+"☆".repeat(3-stars);
+   $("winText").textContent=lv.name+" solved in "+fmt(secs)+" with "+miss+" mistakes. Time bonus +"+bonus+". Total score "+score+".";
+   $("next").textContent=level<LEVELS.length-1?"Next postcard →":"Play again ↻";
+   setTimeout(()=>{$("overlay").style.display="flex";beep(523,.2);setTimeout(()=>beep(659,.2),150);setTimeout(()=>beep(784,.3),300)},450);}
+ }else if(hit>=0){$("msg").textContent="Already found that one."}
+ else{miss++;score=Math.max(0,score-15);$("msg").textContent="✗ Not a difference. −15 points.";
+  cv.parentElement.classList.remove("shake");void cv.offsetWidth;cv.parentElement.classList.add("shake");beep(180,.18,"square",.06)}
+ render()}
+$("cvA").addEventListener("click",e=>clickAt($("cvA"),e));
+$("cvB").addEventListener("click",e=>clickAt($("cvB"),e));
+function useHint(){if(hints<=0){$("msg").textContent="No hints left on this postcard.";return}
+ const left=LEVELS[level].diffs.map((d,i)=>i).filter(i=>!found.has(i));if(!left.length)return;
+ hints--;hintMark=left[Math.floor(Math.random()*left.length)];score=Math.max(0,score-30);
+ $("msg").textContent="💡 Hint: look inside the dashed circle. −30 points.";beep(990,.12);render()}
+$("hint").onclick=useHint;$("restart").onclick=()=>startLevel(level);
+$("sound").onclick=()=>{soundOn=!soundOn;$("sound").textContent=soundOn?"🔊 Sound on":"🔇 Sound off"};
+$("next").onclick=()=>startLevel(level<LEVELS.length-1?level+1:0);
+LEVELS.forEach((lv,i)=>{const b=document.createElement("button");b.textContent=(i+1)+". "+lv.name;b.onclick=()=>startLevel(i);$("levels").appendChild(b)});
+document.addEventListener("keydown",e=>{if(e.key==="h"||e.key==="H")useHint();if(e.key==="r"||e.key==="R")startLevel(level);
+ const n=parseInt(e.key);if(n>=1&&n<=LEVELS.length)startLevel(n-1)});
+/* demo state for screenshots: ?demo=1 pre-finds 3 differences */
+if(new URLSearchParams(location.search).get("demo")){found=new Set([0,2,4]);score=380;secs=47;$("hTime").textContent="0:47"}
+startLevel(0);
+if(new URLSearchParams(location.search).get("demo")){found=new Set([0,2,4]);score=380;secs=47;$("hTime").textContent="0:47";render();
+ $("msg").textContent="✓ Found: the lighthouse stripes changed  (+93)  4 remaining."}
+</script></body></html>
